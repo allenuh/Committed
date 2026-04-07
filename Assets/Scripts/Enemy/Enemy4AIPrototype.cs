@@ -4,9 +4,50 @@ using UnityEngine;
 public class Enemy4AIPrototype : MonoBehaviour
 {
     private const int PreviewTurns = 15;
+
     [SerializeField] private TMP_Text moveOutputText;
+
     private int currentTurn = 1;
-    private int bulkUpsQueued = 0;
+    private int bulkUpsQueued;
+
+    public static EnemyPrototypeDefinition GetDefinition()
+    {
+        return new EnemyPrototypeDefinition
+        {
+            // unitName = "Enemy 4",
+            unitName = "Buff Bot",
+            maxHealth = 28,
+            attackDamage = 7
+        };
+    }
+
+    public static ActionType GetActionTypeForTurn(int turn, ref int stateValue)
+    {
+        if (stateValue >= 3)
+        {
+            return ActionType.Attack;
+        }
+
+        int remainder = turn % 3;
+        if (remainder == 1)
+        {
+            stateValue++;
+            return ActionType.Block;
+        }
+
+        float roll = Random.value;
+        if (roll < 0.3f)
+        {
+            return ActionType.Attack;
+        }
+
+        if (roll < 0.7f)
+        {
+            return ActionType.Block;
+        }
+
+        return ActionType.Wait;
+    }
 
     private void Start()
     {
@@ -15,7 +56,8 @@ public class Enemy4AIPrototype : MonoBehaviour
 
     public void OutputNextMove()
     {
-        string nextMoveText = $"Turn {currentTurn}: {GetMoveForTurn(currentTurn)}";
+        ActionType action = GetActionTypeForTurn(currentTurn, ref bulkUpsQueued);
+        string nextMoveText = $"Turn {currentTurn}: {EnemyPrototypeCatalog.ToPreviewLabel(action)}";
 
         if (moveOutputText != null)
         {
@@ -43,44 +85,15 @@ public class Enemy4AIPrototype : MonoBehaviour
     private void LogInitialPreviewToConsole()
     {
         Random.State savedRandomState = Random.state;
-        int savedBulkUpsQueued = bulkUpsQueued;
+        int savedState = bulkUpsQueued;
 
         for (int turn = 1; turn <= PreviewTurns; turn++)
         {
-            Debug.Log($"Turn {turn}: {GetMoveForTurn(turn)}");
+            ActionType action = GetActionTypeForTurn(turn, ref bulkUpsQueued);
+            Debug.Log($"Turn {turn}: {EnemyPrototypeCatalog.ToPreviewLabel(action)}");
         }
 
         Random.state = savedRandomState;
-        bulkUpsQueued = savedBulkUpsQueued;
-    }
-
-    private string GetMoveForTurn(int turn)
-    {
-        if (bulkUpsQueued >= 3)
-        {
-            return "Queue Attack";
-        }
-
-        int remainder = turn % 3;
-
-        if (remainder == 1)
-        {
-            bulkUpsQueued++;
-            return "Queue Bulk Up";
-        }
-
-        float roll = Random.value;
-
-        if (roll < 0.3f)
-        {
-            return "Queue Attack";
-        }
-
-        if (roll < 0.7f)
-        {
-            return "Queue Block";
-        }
-
-        return "Wait";
+        bulkUpsQueued = savedState;
     }
 }

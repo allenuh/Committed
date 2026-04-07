@@ -4,8 +4,35 @@ using UnityEngine;
 public class EnemyAIPrototype : MonoBehaviour
 {
     private const int PreviewTurns = 15;
+
     [SerializeField] private TMP_Text moveOutputText;
+
     private int currentTurn = 1;
+
+    public static EnemyPrototypeDefinition GetDefinition()
+    {
+        return new EnemyPrototypeDefinition
+        {
+            // unitName = "Enemy 1",
+            unitName = "Attack Bot",
+            maxHealth = 20,
+            attackDamage = 5
+        };
+    }
+
+    public static ActionType GetActionTypeForTurn(int turn, ref int stateValue)
+    {
+        int patternIndex = (turn - 1) % 3;
+        switch (patternIndex)
+        {
+            case 0:
+                return ActionType.Wait;
+            case 1:
+                return ActionType.Attack;
+            default:
+                return ActionType.Block;
+        }
+    }
 
     private void Start()
     {
@@ -14,7 +41,9 @@ public class EnemyAIPrototype : MonoBehaviour
 
     public void OutputNextMove()
     {
-        string nextMoveText = $"Turn {currentTurn}: {GetMoveForTurn(currentTurn)}";
+        int unusedState = 0;
+        ActionType action = GetActionTypeForTurn(currentTurn, ref unusedState);
+        string nextMoveText = $"Turn {currentTurn}: {EnemyPrototypeCatalog.ToPreviewLabel(action)}";
 
         if (moveOutputText != null)
         {
@@ -40,24 +69,11 @@ public class EnemyAIPrototype : MonoBehaviour
 
     private void LogInitialPreviewToConsole()
     {
+        int unusedState = 0;
         for (int turn = 1; turn <= PreviewTurns; turn++)
         {
-            Debug.Log($"Turn {turn}: {GetMoveForTurn(turn)}");
-        }
-    }
-
-    private string GetMoveForTurn(int turn)
-    {
-        int patternIndex = (turn - 1) % 3;
-
-        switch (patternIndex)
-        {
-            case 0:
-                return "Wait";
-            case 1:
-                return "Queue Attack";
-            default:
-                return "Queue Block";
+            ActionType action = GetActionTypeForTurn(turn, ref unusedState);
+            Debug.Log($"Turn {turn}: {EnemyPrototypeCatalog.ToPreviewLabel(action)}");
         }
     }
 }

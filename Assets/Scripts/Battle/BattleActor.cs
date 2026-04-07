@@ -79,32 +79,21 @@ public class BattleActor : MonoBehaviour
 
     public DamageResolution ApplyIncomingAttack(int damageAmount)
     {
-        DamageResolution result = new DamageResolution();
-
         if (!IsAlive)
         {
-            return result;
+            return new DamageResolution();
         }
 
         damageAmount = Mathf.Max(0, damageAmount);
-        int resolvedDamage = damageAmount;
+        int reflectedDamage;
+        int resolvedDamage = ApplyDefenseToIncomingDamage(damageAmount, allowCounterReflect: true, out reflectedDamage);
+        int damageTaken = ApplyHealthDamage(resolvedDamage);
 
-        if (hasPendingCounter)
+        return new DamageResolution
         {
-            resolvedDamage /= 2;
-            result.reflectedDamage = damageAmount / 2;
-            hasPendingCounter = false;
-        }
-        else if (hasPendingBlock)
-        {
-            resolvedDamage /= 2;
-            hasPendingBlock = false;
-        }
-
-        result.damageTaken = Mathf.Min(resolvedDamage, currentHealth);
-        currentHealth -= result.damageTaken;
-
-        return result;
+            damageTaken = damageTaken,
+            reflectedDamage = reflectedDamage
+        };
     }
 
     public int ApplyDamage(int damageAmount)
@@ -115,22 +104,41 @@ public class BattleActor : MonoBehaviour
         }
 
         damageAmount = Mathf.Max(0, damageAmount);
-        int resolvedDamage = damageAmount;
+        int ignoredReflectedDamage;
+        int resolvedDamage = ApplyDefenseToIncomingDamage(damageAmount, allowCounterReflect: false, out ignoredReflectedDamage);
+        return ApplyHealthDamage(resolvedDamage);
+    }
+
+    private int ApplyDefenseToIncomingDamage(int incomingDamage, bool allowCounterReflect, out int reflectedDamage)
+    {
+        reflectedDamage = 0;
+        int resolvedDamage = incomingDamage;
 
         if (hasPendingCounter)
         {
             resolvedDamage /= 2;
+            if (allowCounterReflect)
+            {
+                reflectedDamage = incomingDamage / 2;
+            }
+
             hasPendingCounter = false;
+            return resolvedDamage;
         }
-        else if (hasPendingBlock)
+
+        if (hasPendingBlock)
         {
             resolvedDamage /= 2;
             hasPendingBlock = false;
         }
 
-        resolvedDamage = Mathf.Min(resolvedDamage, currentHealth);
-        currentHealth -= resolvedDamage;
-
         return resolvedDamage;
+    }
+
+    private int ApplyHealthDamage(int damageAmount)
+    {
+        int damageTaken = Mathf.Min(damageAmount, currentHealth);
+        currentHealth -= damageTaken;
+        return damageTaken;
     }
 }

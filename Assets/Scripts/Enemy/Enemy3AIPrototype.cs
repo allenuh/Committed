@@ -4,8 +4,42 @@ using UnityEngine;
 public class Enemy3AIPrototype : MonoBehaviour
 {
     private const int PreviewTurns = 15;
+
     [SerializeField] private TMP_Text moveOutputText;
+
     private int currentTurn = 1;
+
+    public static EnemyPrototypeDefinition GetDefinition()
+    {
+        return new EnemyPrototypeDefinition
+        {
+            // unitName = "Enemy 3",
+            unitName = "Heavy Attack Droid",
+            maxHealth = 15,
+            attackDamage = 7
+        };
+    }
+
+    public static ActionType GetActionTypeForTurn(int turn, ref int stateValue)
+    {
+        if (turn == 1)
+        {
+            return ActionType.HeavyAttack;
+        }
+
+        float roll = Random.value;
+        if (roll < 0.4f)
+        {
+            return ActionType.Block;
+        }
+
+        if (roll < 0.6f)
+        {
+            return ActionType.Counter;
+        }
+
+        return ActionType.Wait;
+    }
 
     private void Start()
     {
@@ -14,7 +48,9 @@ public class Enemy3AIPrototype : MonoBehaviour
 
     public void OutputNextMove()
     {
-        string nextMoveText = $"Turn {currentTurn}: {GetMoveForTurn(currentTurn)}";
+        int unusedState = 0;
+        ActionType action = GetActionTypeForTurn(currentTurn, ref unusedState);
+        string nextMoveText = $"Turn {currentTurn}: {EnemyPrototypeCatalog.ToPreviewLabel(action)}";
 
         if (moveOutputText != null)
         {
@@ -41,34 +77,14 @@ public class Enemy3AIPrototype : MonoBehaviour
     private void LogInitialPreviewToConsole()
     {
         Random.State savedRandomState = Random.state;
+        int unusedState = 0;
 
         for (int turn = 1; turn <= PreviewTurns; turn++)
         {
-            Debug.Log($"Turn {turn}: {GetMoveForTurn(turn)}");
+            ActionType action = GetActionTypeForTurn(turn, ref unusedState);
+            Debug.Log($"Turn {turn}: {EnemyPrototypeCatalog.ToPreviewLabel(action)}");
         }
 
         Random.state = savedRandomState;
-    }
-
-    private string GetMoveForTurn(int turn)
-    {
-        if (turn == 1)
-        {
-            return "Queue Self-Destruct Mode";
-        }
-
-        float roll = Random.value;
-
-        if (roll < 0.4f)
-        {
-            return "Queue Block";
-        }
-
-        if (roll < 0.6f)
-        {
-            return "Queue Heal";
-        }
-
-        return "Wait";
     }
 }
