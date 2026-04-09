@@ -83,6 +83,8 @@ public class TimelineBattleController : MonoBehaviour
 
     private void Awake()
     {
+        EnsureUIThemeExists();
+
         enemyActors = new[] { enemy1Actor, enemy2Actor, enemy3Actor };
         enemyUsesAttackPattern = new bool[enemyActors.Length];
         enemyPrototypeIds = new EnemyPrototypeId[enemyActors.Length];
@@ -179,6 +181,7 @@ public class TimelineBattleController : MonoBehaviour
         waitingForPlayerAction = false;
         playerTurnLockedByWait = false;
         selectedPlayerAction = null;
+        view.SetCardHighlight(null);
         view.SetCardButtonsEnabled(false, false, false, false, false);
         view.SetTargetButtonsEnabled(false, false, false, false);
         view.SetNextTurnEnabled(false);
@@ -591,6 +594,16 @@ public class TimelineBattleController : MonoBehaviour
         string actionName = GetActionDisplayName(action);
 
         DamageResolution damageResult = action.target.ApplyIncomingAttack(action.amount);
+
+        if (targetWasBlocking || targetWasCountering)
+        {
+            view.PlayBlockSound();
+        }
+        else
+        {
+            view.PlayHitSound();
+        }
+
         string defenseSuffix = targetWasCountering ? " (countered)" : targetWasBlocking ? " (blocked)" : string.Empty;
         LogTimeline(
             $"Turn {currentTurn}: {action.caster.UnitName} used {actionName} on {action.target.UnitName} for {damageResult.damageTaken}.{defenseSuffix}");
@@ -614,10 +627,12 @@ public class TimelineBattleController : MonoBehaviour
             playerTurnLockedByWait = true;
             selectedPlayerAction = null;
             LogTimeline($"Turn {currentTurn}: Player waited.");
+            view.SetCardHighlight(null);
         }
         else
         {
             selectedPlayerAction = action;
+            view.SetCardHighlight(action);
         }
 
         RefreshPlayerInputUi();
@@ -649,6 +664,8 @@ public class TimelineBattleController : MonoBehaviour
 
         playerMana -= manaCost;
         selectedPlayerAction = null;
+        view.SetCardHighlight(null);
+        view.PlayCardSound();
 
         RefreshPlayerInputUi();
         UpdateView();
@@ -1061,5 +1078,13 @@ public class TimelineBattleController : MonoBehaviour
         }
 
         return action.type.ToString();
+    }
+
+    private void EnsureUIThemeExists()
+    {
+        if (FindFirstObjectByType<BattleUITheme>() == null)
+        {
+            gameObject.AddComponent<BattleUITheme>();
+        }
     }
 }

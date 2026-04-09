@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -5,6 +6,9 @@ using UnityEngine.UI;
 
 public class TimelineBattleView : MonoBehaviour
 {
+    private BattleUITheme cachedTheme;
+    private bool themeSearched;
+    private readonly Dictionary<Button, ActionType> cardActionMap = new Dictionary<Button, ActionType>();
     [SerializeField] private TMP_Text playerHealthText;
     [SerializeField] private TMP_Text playerManaText;
     [SerializeField] private TMP_Text enemy1HealthText;
@@ -29,6 +33,28 @@ public class TimelineBattleView : MonoBehaviour
     [Header("End Battle UI")]
     [SerializeField] private GameObject endBattlePanel;
     [SerializeField] private Button backToLevelSelectButton;
+
+    private BattleUITheme Theme
+    {
+        get
+        {
+            if (!themeSearched)
+            {
+                cachedTheme = FindFirstObjectByType<BattleUITheme>();
+                themeSearched = true;
+            }
+            return cachedTheme;
+        }
+    }
+
+    private void Awake()
+    {
+        cardActionMap[attackCardButton] = ActionType.Attack;
+        cardActionMap[heavyAttackCardButton] = ActionType.HeavyAttack;
+        cardActionMap[blockCardButton] = ActionType.Block;
+        cardActionMap[counterCardButton] = ActionType.Counter;
+        cardActionMap[waitCardButton] = ActionType.Wait;
+    }
 
     public void BindButtons(
         UnityAction onSelectAttack,
@@ -141,6 +167,60 @@ public class TimelineBattleView : MonoBehaviour
         SetText(enemy1HealthText, FormatHealth(enemy1));
         SetText(enemy2HealthText, FormatHealth(enemy2));
         SetText(enemy3HealthText, FormatHealth(enemy3));
+
+        UpdateHealthBarFill("player", player);
+        UpdateHealthBarFill("enemy1", enemy1);
+        UpdateHealthBarFill("enemy2", enemy2);
+        UpdateHealthBarFill("enemy3", enemy3);
+    }
+
+    public void SetCardHighlight(ActionType? action)
+    {
+        if (Theme == null)
+        {
+            return;
+        }
+
+        if (!action.HasValue)
+        {
+            Theme.ClearCardSelection();
+            return;
+        }
+
+        foreach (var kvp in cardActionMap)
+        {
+            if (kvp.Value == action.Value)
+            {
+                Theme.SetCardSelected(kvp.Key);
+                return;
+            }
+        }
+
+        Theme.ClearCardSelection();
+    }
+
+    public void PlayCardSound()
+    {
+        if (Theme != null)
+        {
+            Theme.PlayCardSound();
+        }
+    }
+
+    public void PlayHitSound()
+    {
+        if (Theme != null)
+        {
+            Theme.PlayHitSound();
+        }
+    }
+
+    public void PlayBlockSound()
+    {
+        if (Theme != null)
+        {
+            Theme.PlayArmorSound();
+        }
     }
 
     public void SetMana(int mana)
@@ -182,6 +262,28 @@ public class TimelineBattleView : MonoBehaviour
         {
             text.text = value;
         }
+    }
+
+    private void UpdateHealthBarFill(string key, BattleActor actor)
+    {
+        if (Theme == null)
+        {
+            return;
+        }
+
+        Image fill = Theme.GetHealthBarFill(key);
+        if (fill == null)
+        {
+            return;
+        }
+
+        if (actor == null || !actor.gameObject.activeInHierarchy)
+        {
+            fill.fillAmount = 0f;
+            return;
+        }
+
+        fill.fillAmount = actor.MaxHealth > 0 ? (float)actor.CurrentHealth / actor.MaxHealth : 0f;
     }
 
     private static void SetButtonEnabled(Button button, bool isEnabled)

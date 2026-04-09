@@ -15,6 +15,11 @@ public class LevelSelectMenuController : MonoBehaviour
         {
             levels = new LevelData[0];
         }
+
+        if (FindFirstObjectByType<LevelSelectUITheme>() == null)
+        {
+            gameObject.AddComponent<LevelSelectUITheme>();
+        }
     }
 
     public int GetLevelCount()
