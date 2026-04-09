@@ -32,6 +32,16 @@ public class LevelSelectMenuController : MonoBehaviour
         return levelIndex >= 0 && levelIndex < GetLevelCount();
     }
 
+    public bool IsLevelUnlocked(int levelIndex)
+    {
+        return LevelProgressManager.IsLevelUnlocked(levelIndex);
+    }
+
+    public bool IsLevelCompleted(int levelIndex)
+    {
+        return LevelProgressManager.IsLevelCompleted(levelIndex);
+    }
+
     public string GetLevelDisplayName(int levelIndex)
     {
         if (!IsValidLevelIndex(levelIndex))

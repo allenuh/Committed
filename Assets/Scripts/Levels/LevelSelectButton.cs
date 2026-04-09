@@ -37,6 +37,18 @@ public class LevelSelectButton : MonoBehaviour
         }
     }
 
+    public int LevelIndex => levelIndex;
+
+    public bool IsCompleted
+    {
+        get { return menuController != null && menuController.IsLevelCompleted(levelIndex); }
+    }
+
+    public bool IsUnlocked
+    {
+        get { return menuController != null && menuController.IsLevelUnlocked(levelIndex); }
+    }
+
     [ContextMenu("Refresh Button")]
     public void RefreshButton()
     {
@@ -46,14 +58,28 @@ public class LevelSelectButton : MonoBehaviour
         }
 
         bool validIndex = menuController.IsValidLevelIndex(levelIndex);
+        bool unlocked = menuController.IsLevelUnlocked(levelIndex);
+
         if (button != null)
         {
-            button.interactable = validIndex;
+            button.interactable = validIndex && unlocked;
         }
 
         if (syncLabelFromLevelData && labelText != null)
         {
-            labelText.text = menuController.GetLevelDisplayName(levelIndex);
+            string displayName = menuController.GetLevelDisplayName(levelIndex);
+            if (validIndex && !unlocked)
+            {
+                labelText.text = displayName + " (Locked)";
+            }
+            else if (menuController.IsLevelCompleted(levelIndex))
+            {
+                labelText.text = displayName + " (Complete)";
+            }
+            else
+            {
+                labelText.text = displayName;
+            }
         }
     }
 

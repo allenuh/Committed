@@ -91,6 +91,69 @@ public class BattleUITheme : MonoBehaviour
         }
     }
 
+    public void ShowBattleResult(Transform endPanelTransform, bool isVictory)
+    {
+        if (endPanelTransform == null) return;
+
+        Image panelImage = endPanelTransform.GetComponent<Image>();
+        if (panelImage != null)
+        {
+            panelImage.color = new Color(0f, 0f, 0f, 0.92f);
+        }
+
+        GameObject resultGo = new GameObject("BattleResultText", typeof(RectTransform), typeof(CanvasRenderer));
+        resultGo.transform.SetParent(endPanelTransform, false);
+        resultGo.transform.SetAsFirstSibling();
+
+        RectTransform r = resultGo.GetComponent<RectTransform>();
+        r.anchorMin = new Vector2(0.5f, 0.5f);
+        r.anchorMax = new Vector2(0.5f, 0.5f);
+        r.anchoredPosition = new Vector2(0, 50);
+        r.sizeDelta = new Vector2(500, 80);
+
+        Color resultColor = isVictory
+            ? new Color(0.4f, 0.92f, 0.5f, 1f)
+            : new Color(1f, 0.3f, 0.3f, 1f);
+
+        TextMeshProUGUI resultText = resultGo.AddComponent<TextMeshProUGUI>();
+        resultText.text = isVictory ? "VICTORY" : "DEFEAT";
+        resultText.fontSize = 56;
+        resultText.fontStyle = FontStyles.Bold;
+        resultText.color = resultColor;
+        resultText.alignment = TextAlignmentOptions.Center;
+        resultText.raycastTarget = false;
+
+        TMP_Text[] existingTexts = endPanelTransform.GetComponentsInChildren<TMP_Text>(true);
+        for (int i = 0; i < existingTexts.Length; i++)
+        {
+            if (existingTexts[i] == resultText) continue;
+            existingTexts[i].color = TextSecondary;
+        }
+
+        Button[] buttons = endPanelTransform.GetComponentsInChildren<Button>(true);
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            Image btnImage = buttons[i].GetComponent<Image>();
+            if (btnImage != null)
+            {
+                btnImage.color = ButtonNormalColor;
+            }
+
+            ColorBlock colors = buttons[i].colors;
+            colors.normalColor = ButtonNormalColor;
+            colors.highlightedColor = ButtonHoverColor;
+            colors.pressedColor = ButtonPressedColor;
+            colors.colorMultiplier = 1f;
+            buttons[i].colors = colors;
+
+            TMP_Text btnText = buttons[i].GetComponentInChildren<TMP_Text>();
+            if (btnText != null)
+            {
+                btnText.color = PlayerAccent;
+            }
+        }
+    }
+
     private void LoadSpriteAssets()
     {
         bgSprite = LoadSprite("BattleUI/Background");
@@ -118,6 +181,8 @@ public class BattleUITheme : MonoBehaviour
             audioSource = gameObject.AddComponent<AudioSource>();
         }
         audioSource.playOnAwake = false;
+        audioSource.volume = PlayerPrefs.GetFloat("SFXVolume", 0.7f);
+        AudioListener.volume = PlayerPrefs.GetFloat("MasterVolume", 0.7f);
     }
 
     public void PlayCardSound()

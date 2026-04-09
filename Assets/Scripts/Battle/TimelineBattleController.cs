@@ -358,7 +358,7 @@ public class TimelineBattleController : MonoBehaviour
         QueueEnemyActionsForTurn();
         if (!playerActor.IsAlive)
         {
-            EndBattle("Defeat.");
+            EndBattle("Defeat.", false);
             return;
         }
 
@@ -846,15 +846,26 @@ public class TimelineBattleController : MonoBehaviour
 
         if (playerDead && allEnemiesDead)
         {
-            EndBattle("Both sides defeated.");
+            EndBattle("Both sides defeated.", false);
             return true;
         }
 
-        EndBattle(playerDead ? "Defeat." : "Victory.");
+        bool isVictory = !playerDead;
+        EndBattle(isVictory ? "Victory!" : "Defeat.", isVictory);
+
+        if (isVictory)
+        {
+            int levelIndex = LevelSessionState.SelectedLevelIndex;
+            if (levelIndex >= 0)
+            {
+                LevelProgressManager.MarkLevelCompleted(levelIndex);
+            }
+        }
+
         return true;
     }
 
-    private void EndBattle(string resultText)
+    private void EndBattle(string resultText, bool isVictory)
     {
         if (battleEnded)
         {
@@ -869,7 +880,7 @@ public class TimelineBattleController : MonoBehaviour
         view.SetCardButtonsEnabled(false, false, false, false, false);
         view.SetTargetButtonsEnabled(false, false, false, false);
         view.SetNextTurnEnabled(false);
-        view.SetEndBattlePanelVisible(true);
+        view.ShowEndBattleResult(isVictory);
 
         LogTimeline(resultText);
         UpdateView();

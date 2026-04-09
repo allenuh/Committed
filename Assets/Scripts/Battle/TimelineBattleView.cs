@@ -153,6 +153,18 @@ public class TimelineBattleView : MonoBehaviour
         }
     }
 
+    public void ShowEndBattleResult(bool isVictory)
+    {
+        if (endBattlePanel == null) return;
+
+        endBattlePanel.SetActive(true);
+
+        if (Theme != null)
+        {
+            Theme.ShowBattleResult(endBattlePanel.transform, isVictory);
+        }
+    }
+
     public void SetEndBattlePanelVisible(bool isVisible)
     {
         if (endBattlePanel != null)
